@@ -107,7 +107,7 @@ function openManualCheck() {
 // ---------- 分類頁 ----------
 function renderCat(id) {
   const c = getCat(id); if (!c) return renderHome();
-  const st = S.getSettings(); const excluded = st.excluded?.[id] || [];
+  const st = S.getSettings(); const excluded = st.excluded?.[id] ?? c.exercises.filter(e => e.optional).map(e => e.id);
   view.innerHTML = `
     <div class="row between"><a href="#/">‹ 返回</a></div>
     <h1>${esc(c.icon || '')} ${esc(c.name)}</h1>
@@ -119,7 +119,7 @@ function renderCat(id) {
         <input type="checkbox" class="chk" ${excluded.includes(e.id) ? '' : 'checked'}>
         <svg class="thumb"></svg>
         <div class="body">
-          <h3>${esc(e.name)}</h3>
+          <h3>${esc(e.name)}${e.optional ? ' <span class="mut small">選做</span>' : ''}</h3>
           <div class="mut small">${esc(exSummary(e))}</div>
           <div class="params">
             <label>組<input type="number" min="1" max="20" data-k="sets" value="${e.sets}"></label>
@@ -144,7 +144,7 @@ function renderCat(id) {
     const f = new Figure(el.querySelector('.thumb'));
     f.playLoop(e.poses?.length ? e.poses : [{}], e.mode === 'timed' ? (e.loopSec || 0.8) : 1.2); figs.push(f);
     el.querySelector('.chk').onchange = ev => {
-      const ex = new Set(S.getSettings().excluded?.[id] || []);
+      const ex = new Set(S.getSettings().excluded?.[id] ?? c.exercises.filter(x => x.optional).map(x => x.id));
       ev.target.checked ? ex.delete(e.id) : ex.add(e.id);
       S.setSettings({ excluded: { ...S.getSettings().excluded, [id]: [...ex] } });
     };
@@ -165,7 +165,7 @@ function renderCat(id) {
 async function renderPlay(catId, onlyId) {
   const c = getCat(catId); if (!c) return renderHome();
   const st = S.getSettings();
-  const excluded = st.excluded?.[catId] || [];
+  const excluded = st.excluded?.[catId] ?? c.exercises.filter(e => e.optional).map(e => e.id);
   const list = c.exercises.filter(e => onlyId ? e.id === onlyId : !excluded.includes(e.id)).map(applyOverrides);
   if (!list.length) { toast('沒有勾選任何動作'); location.hash = `#/cat/${catId}`; return; }
   document.body.classList.add('playing');
