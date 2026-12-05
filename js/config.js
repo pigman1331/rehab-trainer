@@ -1,6 +1,13 @@
 // 雲端帳號設定（Firebase）。留空時 App 以「本機模式」運作，資料只存在這台裝置。
 // 建好 Firebase 專案後，把「專案設定 > 一般 > 你的應用程式 > SDK 設定」的 firebaseConfig 貼到這裡。
-export const FIREBASE_CONFIG = null;
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyC60r1zeBvME0TlrejPQtzGu1lNI75La5U",
+  authDomain: "rehab-trainer-86494.firebaseapp.com",
+  projectId: "rehab-trainer-86494",
+  storageBucket: "rehab-trainer-86494.firebasestorage.app",
+  messagingSenderId: "238245017803",
+  appId: "1:238245017803:web:6eef824e51b8d12ea6834e",
+};
 // 例：
 // export const FIREBASE_CONFIG = {
 //   apiKey: "...", authDomain: "xxx.firebaseapp.com", projectId: "xxx",
