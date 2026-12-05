@@ -105,7 +105,7 @@ export class Player {
         ui.figurePose(e, ph.pose ?? pi, ph.sec);
         if (pi === 0) {
           beep('accent');
-          if (e.countVoice === 'phase') speak(ph.say || ph.label, { interrupt: true });
+          if (e.countVoice === 'phase') speak((e.reps > 1 ? `第${zhNum(r)}次，` : '') + (ph.say || ph.label), { interrupt: true });
           else speak(zhNum(r), { interrupt: true });
         } else {
           beep('tick');
