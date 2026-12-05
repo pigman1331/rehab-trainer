@@ -457,7 +457,7 @@ function renderSettings() {
       <button class="btn sm" id="exp">⬇ 匯出備份</button>
       <label class="btn sm">⬆ 匯入備份<input type="file" accept="application/json" id="imp" hidden></label>
     </div>
-    <p class="mut small">版本 0.3.0</p>`;
+    <p class="mut small">版本 0.3.1</p>`;
   drawAcct();
   view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => S.setSettings({ [i.dataset.k]: i.checked }));
   view.querySelectorAll('[data-r]').forEach(i => i.oninput = () => { S.setSettings({ [i.dataset.r]: +i.value }); if (i.dataset.r === 'prepSec') $('#prepV').textContent = i.value + 's'; });

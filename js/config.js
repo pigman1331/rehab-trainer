@@ -16,6 +16,6 @@ export const FIREBASE_CONFIG = {
 
 // YouTube 上傳用的 OAuth 用戶端 ID（Google Cloud Console > API 和服務 > 憑證 > OAuth 2.0 用戶端 ID，類型：網頁應用程式）
 // 可直接用 Firebase 自動建立的「Web client (auto created by Google Service)」。
-export const GOOGLE_CLIENT_ID = '';
+export const GOOGLE_CLIENT_ID = '238245017803-cqmkvco71nknu797sao40cv76s85kehg.apps.googleusercontent.com';
 
 export const FIREBASE_SDK_VERSION = '10.14.1';
