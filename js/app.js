@@ -1,6 +1,6 @@
 import * as S from './store.js';
 import { cloud } from './store.js';
-import { audioOpts, unlockAudio, speak, stopSpeech } from './audio.js';
+import { audioOpts, unlockAudio, speak, stopSpeech, beep, BEEP_LEGEND, voiceInfo, setVoice } from './audio.js';
 import { Figure } from './figure.js';
 import { Player } from './player.js';
 import { Recorder, videoStore, videoExt, uploadToYouTube, youtubeEnabled } from './recorder.js';
@@ -31,6 +31,15 @@ function exSummary(e) {
   if (e.mode === 'timed') parts.push(`${e.durationSec} 秒`, e.bpm ? `節拍 ${e.bpm}/分` : '');
   if (e.sides) parts.push('左右各一');
   return parts.filter(Boolean).join('・');
+}
+
+function legendHTML(open = false) {
+  return `<details class="card legend" ${open ? 'open' : ''}><summary>🔔 提示音代表什麼？</summary>
+    <table class="lg">${BEEP_LEGEND.map(([k, n, d], i) => `<tr><td><button class="btn sm" data-beep="${k}">▶</button></td><td><b>${n}</b><div class="mut small">${d}</div></td></tr>`).join('')}</table>
+    <div class="mut small">語音會同時念出數字或階段名稱（例如「三」「放下」「第一次，托掌上舉」）。</div></details>`;
+}
+function bindLegend(root = view) {
+  root.querySelectorAll('[data-beep]').forEach(b => b.onclick = ev => { ev.preventDefault(); unlockAudio(); if (b.parentElement.parentElement.textContent.includes('節拍器')) { [0, 1, 2, 3].forEach(i => setTimeout(() => beep('tick', true), i * 600)); } else beep(b.dataset.beep, true); });
 }
 
 // ---------- 路由 ----------
@@ -113,6 +122,7 @@ function renderCat(id) {
     <h1>${esc(c.icon || '')} ${esc(c.name)}</h1>
     <p class="mut">${esc(c.description || '')}</p>
     ${c.notice ? `<div class="notice">${esc(c.notice)}</div>` : ''}
+    ${legendHTML()}
     <div id="exList">${c.exercises.map(e0 => {
       const e = applyOverrides(e0);
       return `<div class="card ex" data-id="${esc(e.id)}">
@@ -157,6 +167,7 @@ function renderCat(id) {
     });
     el.querySelector('[data-one]').onclick = () => location.hash = `#/play/${id}/${e.id}`;
   });
+  bindLegend();
   $('#start').onclick = () => location.hash = `#/play/${id}`;
   current = { cleanup: () => figs.forEach(f => f.stop()) };
 }
@@ -186,6 +197,7 @@ async function renderPlay(catId, onlyId) {
       <div class="p-big"><span class="p-num" id="pNum">--</span><span class="p-lab" id="pLab"></span></div>
       <div class="p-phase"><i id="pPh" style="width:0"></i></div>
       <details class="p-steps" id="pStepsBox"><summary>動作說明</summary><ol id="pSteps"></ol></details>
+      <div id="pLegend">${legendHTML()}</div>
       <div class="p-tog">
         <span class="chip ${st.showFigure ? 'on' : ''}" data-t="showFigure">🧍 圖示</span>
         <span class="chip ${st.voice ? 'on' : ''}" data-t="voice">🗣️ 語音</span>
@@ -198,6 +210,7 @@ async function renderPlay(catId, onlyId) {
         <button class="btn" id="pNext">⏭</button>
       </div>
     </div>`;
+  bindLegend();
   const fig = new Figure($('#pFig'));
   fig.moveTo(list[0].poses?.[0], 0.1);
   const figWrap = $('#pFig');
@@ -433,8 +446,10 @@ function renderSettings() {
       <div class="toggle"><div>語速</div><input type="range" min="0.6" max="1.6" step="0.1" data-r="rate" value="${st.rate}"></div>
       <div class="toggle"><div>音量</div><input type="range" min="0.1" max="1" step="0.1" data-r="volume" value="${st.volume}"></div>
       <div class="toggle"><div>準備秒數</div><input type="range" min="3" max="15" step="1" data-r="prepSec" value="${st.prepSec}"><span class="mut" id="prepV">${st.prepSec}s</span></div>
+      <div class="toggle"><div>語音<div class="mut small" id="vDiag"></div></div><select id="vSel" style="width:55%"></select></div>
       <button class="btn sm" id="testVoice">🔊 測試語音</button>
     </div>
+    ${legendHTML(true)}
     <h2>YouTube 上傳</h2>
     <div class="card mut small">${youtubeEnabled() ? '已設定，錄影完成後可按「上傳 YouTube（不公開）」。第一次上傳會跳出 Google 授權視窗。' : '尚未設定。需要 Google Cloud 的 OAuth 用戶端 ID 並啟用 YouTube Data API v3，設定完成前錄影可先下載保存。'}</div>
     <h2>資料</h2>
@@ -442,11 +457,22 @@ function renderSettings() {
       <button class="btn sm" id="exp">⬇ 匯出備份</button>
       <label class="btn sm">⬆ 匯入備份<input type="file" accept="application/json" id="imp" hidden></label>
     </div>
-    <p class="mut small">版本 0.1.0</p>`;
+    <p class="mut small">版本 0.2.0</p>`;
   drawAcct();
   view.querySelectorAll('[data-k]').forEach(i => i.onchange = () => S.setSettings({ [i.dataset.k]: i.checked }));
   view.querySelectorAll('[data-r]').forEach(i => i.oninput = () => { S.setSettings({ [i.dataset.r]: +i.value }); if (i.dataset.r === 'prepSec') $('#prepV').textContent = i.value + 's'; });
-  $('#testVoice').onclick = () => { unlockAudio(); const s = S.getSettings(); Object.assign(audioOpts, { voice: true, rate: s.rate, volume: s.volume }); speak('一、二、三，保持呼吸，很好。', { interrupt: true }); };
+  bindLegend();
+  const fillVoices = () => {
+    const sel = $('#vSel'); if (!sel) return;
+    const zh = voiceInfo.zh, cur = voiceInfo.chosen?.voiceURI || '';
+    sel.innerHTML = `<option value="">自動選擇</option>` + zh.map(v => `<option value="${esc(v.voiceURI)}" ${v.voiceURI === cur ? 'selected' : ''}>${esc(v.name)}（${esc(v.lang)}）</option>`).join('');
+    $('#vDiag').innerHTML = !voiceInfo.supported ? '⚠️ 這個瀏覽器不支援語音'
+      : zh.length ? `目前：${esc(voiceInfo.chosen?.name || '系統預設')}` + (voiceInfo.lastError ? `<br>⚠️ 上次錯誤：${esc(voiceInfo.lastError)}` : '')
+      : '⚠️ 找不到中文語音，請到手機設定安裝中文「文字轉語音」語音包';
+  };
+  fillVoices(); setTimeout(fillVoices, 1200);
+  $('#vSel').onchange = e => { setVoice(e.target.value); fillVoices(); };
+  $('#testVoice').onclick = () => { unlockAudio(); const s = S.getSettings(); Object.assign(audioOpts, { voice: true, rate: s.rate, volume: s.volume }); setTimeout(() => { speak('一、二、三，保持呼吸，很好。'); setTimeout(fillVoices, 2500); }, 150); };
   $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.exportJSON()], { type: 'application/json' })); a.download = `訓練紀錄備份-${S.dayKey(new Date().toISOString())}.json`; a.click(); };
   $('#imp').onchange = async e => { try { S.importJSON(await e.target.files[0].text()); toast('匯入完成'); } catch (er) { toast('匯入失敗：' + er.message); } };
 }

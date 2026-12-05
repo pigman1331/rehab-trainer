@@ -93,3 +93,6 @@ textarea,select,input[type=text]{width:100%;background:#0b1222;border:1px solid 
 .progress{height:8px;background:#0b1222;border-radius:8px;overflow:hidden;margin-top:8px}.progress i{display:block;height:100%;background:var(--acc);width:0}
 .notice{background:#3a2a06;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
 code{background:#0b1222;padding:1px 5px;border-radius:5px;font-size:13px}
+.legend summary{cursor:pointer;font-weight:600}
+.lg{width:100%;border-collapse:collapse;margin:8px 0}.lg td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #263247}.lg td:first-child{width:44px}
+#pLegend .card{margin:0;padding:8px 12px;font-size:14px}

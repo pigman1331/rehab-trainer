@@ -1,5 +1,5 @@
 // 訓練流程引擎：準備 → 每側 → 每組 → 每下（階段節拍）／保持倒數／計時，組間休息
-import { beep, speak, stopSpeech, zhNum } from './audio.js';
+import { beep, speak, stopSpeech, zhNum, audioOpts } from './audio.js';
 
 const SKIP = Symbol('skip'), PREV = Symbol('prev'), STOP = Symbol('stop');
 
@@ -67,8 +67,11 @@ export class Player {
     ui.showExercise(e, this.i, n);
     ui.figureIdle(e);
     const sides = e.sides ? ['左', '右'] : [null];
-    speak(`第${zhNum(this.i + 1)}個動作，${e.name}。${e.intro || ''}`, { interrupt: true });
-    await this.countdown(Math.max(e.prepSec ?? this.opts.prepSec ?? 5, 3), '準備', { voiceAt: [3, 2, 1] });
+    const introText = `第${zhNum(this.i + 1)}個動作，${e.name}。${e.intro || ''}`;
+    speak(introText, { interrupt: true });
+    // 準備時間至少要讓介紹念完，再倒數三秒
+    const speechSec = audioOpts.voice ? Math.ceil(introText.length * 0.24 / (audioOpts.rate || 1)) : 0;
+    await this.countdown(Math.max(e.prepSec ?? this.opts.prepSec ?? 5, 3, speechSec + 3), '準備', { voiceAt: [3, 2, 1] });
 
     for (let si = 0; si < sides.length; si++) {
       const side = sides[si];
